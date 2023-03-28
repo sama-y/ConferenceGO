@@ -2,15 +2,14 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 import json
 
-from .models import Attendee
-from events.models import Conference
+from .models import Attendee, ConferenceVO
 from .encoders import AttendeeDetailEncoder, AttendeeListEncoder
 
 
 @require_http_methods(["GET", "POST"])
-def api_list_attendees(request, conference_id):
+def api_list_attendees(request, conference_vo_id=None):
     if request.method == "GET":
-        attendees = Attendee.objects.filter(conference=conference_id)
+        attendees = Attendee.objects.filter(conference=conference_vo_id)
         return JsonResponse(
             {"attendees": attendees},
             encoder=AttendeeListEncoder,
@@ -18,14 +17,20 @@ def api_list_attendees(request, conference_id):
     else:
         content = json.loads(request.body)
 
-        # Get the Conference object and put it in the content dict
         try:
-            conference = Conference.objects.get(id=conference_id)
+            # THIS LINE IS ADDED
+            conference_href = f'/api/conferences/{conference_vo_id}/'
+
+            # THIS LINE CHANGES TO ConferenceVO and import_href
+            conference = ConferenceVO.objects.get(import_href=conference_href)
+
             content["conference"] = conference
-        except Conference.DoesNotExist:
+
+            # THIS CHANGES TO ConferenceVO
+        except ConferenceVO.DoesNotExist:
             return JsonResponse(
                 {"message": "Invalid conference id"},
-                status=404,
+                status=400,
             )
 
         attendee = Attendee.objects.create(**content)
@@ -61,9 +66,9 @@ def api_show_attendee(request, id):
 
         try:
             if "conference" in content:
-                conference = Conference.objects.get(id=content["conference"])
+                conference = ConferenceVO.objects.get(id=content["conference"])
                 content["conference"] = conference
-        except Conference.DoesNotExist:
+        except ConferenceVO.DoesNotExist:
             return JsonResponse(
                 {"message": "Invalid conference id"},
                 status=404,

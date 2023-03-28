@@ -142,7 +142,7 @@ def api_show_location(request, id):
             except State.DoesNotExist:
                 return JsonResponse(
                     {"message": "Invalid state abbreviation"},
-                    status=400,
+                    status=404,
                 )
 
         Location.objects.filter(id=id).update(**content)
