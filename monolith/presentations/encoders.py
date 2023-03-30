@@ -25,3 +25,6 @@ class PresentationDetailEncoder(ModelEncoder):
     encoders = {
         "conference": ConferenceListEncoder(),
     }
+
+    def get_extra_data(self, o):
+        return {"status": o.status.name}
